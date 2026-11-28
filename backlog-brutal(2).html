@@ -1,0 +1,692 @@
+<title>Backlog Brutal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Layout: marquee bar, tab strip, then a 3-column kanban on a visible grid. Everything square, hard-shadowed. */
+:root{
+  --bg:#F4F4F0; --card:#FFFFFF; --ink:#000000; --mute:#6b6b66; --grid:rgba(0,0,0,.07);
+  --yellow:#FFDE00; --lime:#A3E635; --coral:#FF5E5B; --blue:#3B82F6; --onacc:#000000;
+  --disp:'Space Grotesk','Arial Black',Impact,sans-serif; --mono:'Space Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121212;--card:#1E1E1E;--ink:#FFFFFF;--mute:#a5a5a0;--grid:rgba(255,255,255,.07);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121212;--card:#1E1E1E;--ink:#FFFFFF;--mute:#a5a5a0;--grid:rgba(255,255,255,.07);color-scheme:dark}
+*{box-sizing:border-box;border-radius:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:13px;line-height:1.45;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+h1,h2,h3,h4{font-family:var(--disp);text-transform:uppercase;letter-spacing:-.01em;margin:0;font-weight:700;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:3px solid var(--ink);padding:7px 10px;min-width:0}
+button{cursor:pointer;font-weight:700;text-transform:uppercase;box-shadow:4px 4px 0 var(--ink);transition:transform .06s,box-shadow .06s;background:var(--card)}
+button:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+button:active{transform:translate(4px,4px);box-shadow:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.card:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.y{background:var(--yellow);color:var(--onacc)} .l{background:var(--lime);color:var(--onacc)} .c{background:var(--coral);color:var(--onacc)} .b{background:var(--blue);color:var(--onacc)}
+.wrap{max-width:1500px;margin:0 auto}
+.marq{border:3px solid var(--ink);border-top:0;background:var(--yellow);color:#000;overflow:hidden;white-space:nowrap;font-weight:700;text-transform:uppercase}
+.marq span{display:inline-block;padding:6px 0;animation:mq 40s linear infinite}
+@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.marq span{animation:none}}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;padding:22px 0 14px}
+.top h1{font-size:clamp(30px,6vw,64px);line-height:.9}
+.top small{display:block;font-family:var(--mono);font-size:12px;color:var(--mute);margin-top:6px;text-transform:none}
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.tabs{display:flex;flex-wrap:wrap;gap:0;border:3px solid var(--ink);background:var(--card);box-shadow:6px 6px 0 var(--ink);margin-bottom:22px}
+.tabs button{flex:1 1 140px;border:0;border-right:3px solid var(--ink);box-shadow:none;padding:12px}
+.tabs button:last-child{border-right:0}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.tabs button:hover{transform:none;background:var(--yellow);color:#000}
+.panel{border:3px solid var(--ink);background:var(--card);box-shadow:6px 6px 0 var(--ink);padding:14px;margin-bottom:22px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar>*{flex:0 1 auto}
+.search{position:relative;flex:1 1 320px}
+.search input{width:100%;font-size:15px;font-weight:700}
+.sug{position:absolute;left:0;right:0;top:100%;z-index:30;border:3px solid var(--ink);background:var(--card);box-shadow:6px 6px 0 var(--ink);max-height:360px;overflow:auto}
+.sug button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;border:0;border-bottom:2px solid var(--ink);box-shadow:none;text-transform:none;font-weight:400}
+.sug button:hover{transform:none;background:var(--yellow);color:#000}
+.mini{width:38px;height:38px;flex:none;border:2px solid var(--ink);display:grid;place-items:center;font:700 14px var(--disp);color:#000}
+.warn{border:3px solid var(--ink);background:var(--coral);color:#000;padding:10px 14px;font-weight:700;text-transform:uppercase;margin-top:10px;box-shadow:4px 4px 0 var(--ink)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.filters label{display:flex;flex-direction:column;gap:3px;font-size:11px;text-transform:uppercase;font-weight:700;color:var(--mute)}
+.filters select,.filters input{width:100%;color:var(--ink)}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+@media (max-width:980px){.board{grid-template-columns:1fr}}
+.col{border:3px solid var(--ink);background:var(--card);box-shadow:6px 6px 0 var(--ink);min-width:0}
+.colh{border-bottom:3px solid var(--ink);padding:10px 12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;color:#000}
+.colh h2{font-size:22px}
+.colh span{font-weight:700}
+.colb{padding:12px;display:flex;flex-direction:column;gap:14px;min-height:140px}
+.colb.over{border:4px dashed var(--ink);background:color-mix(in srgb,var(--yellow) 22%,var(--card))}
+.empty{border:3px dashed var(--mute);padding:20px;text-align:center;color:var(--mute);text-transform:uppercase;font-weight:700}
+.card{border:3px solid var(--ink);background:var(--card);box-shadow:4px 4px 0 var(--ink);position:relative;transition:transform .08s,box-shadow .08s;min-width:0}
+.card:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.card.dragging{transform:rotate(2deg);box-shadow:8px 8px 0 var(--ink);opacity:.85}
+.card.db::before,.card.da::after{content:"";position:absolute;left:-3px;right:-3px;height:8px;background:var(--yellow);border:2px solid var(--ink);z-index:5}
+.card.db::before{top:-13px}.card.da::after{bottom:-13px}
+.ct{display:flex;align-items:center;gap:8px;padding:5px 8px;border-bottom:3px solid var(--ink);font-size:11px;font-weight:700}
+.grip{cursor:grab;letter-spacing:-2px;font-size:15px;user-select:none}
+.ct .sp{flex:1}
+.badge{border:2px solid var(--ink);background:var(--yellow);color:#000;padding:0 6px}
+.cover{height:130px;border-bottom:3px solid var(--ink);display:flex;flex-direction:column;justify-content:flex-end;padding:8px;color:#000;position:relative;overflow:hidden;cursor:pointer;
+  background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.12) 0 2px,transparent 2px 12px);filter:grayscale(.65);transition:filter .15s}
+.card:hover .cover{filter:none}
+.cover b{font:700 40px/1 var(--disp);letter-spacing:-.04em;position:relative;z-index:1}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.cover.hasimg b{display:none}
+.cover small{position:relative;z-index:1}
+.cover.hasimg small{background:var(--yellow);padding:0 5px;width:fit-content;border:2px solid #000}
+.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slot h4{position:relative;background:var(--yellow);padding:2px 5px;border:2px solid #000;width:fit-content;max-width:100%}
+.mimg{width:100%;max-height:260px;object-fit:cover;border:3px solid var(--ink);display:block;margin:8px 0}
+.cover small{font-size:10px;text-transform:uppercase;font-weight:700}
+.cb{padding:9px 10px;display:flex;flex-direction:column;gap:8px}
+.cb h3{font-size:16px;line-height:1.05;cursor:pointer;overflow-wrap:anywhere}
+.pills{display:flex;flex-wrap:wrap;gap:5px}
+.pill{border:2px solid var(--ink);padding:0 6px;font-size:11px;font-weight:700;text-transform:uppercase}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stamp{border:2px solid var(--ink);padding:0 6px;font-weight:700;background:var(--ink);color:var(--bg)}
+.stars{display:inline-flex;gap:0;font-size:20px;line-height:1}
+.st{position:relative;width:1em;height:1em;display:inline-block;color:transparent;-webkit-text-stroke:1px var(--ink)}
+.st i{font-style:normal;position:absolute;inset:0;overflow:hidden;color:var(--yellow);width:0}
+.st i.h{width:50%}.st i.f{width:100%}
+.st u{position:absolute;top:0;bottom:0;width:50%;cursor:pointer;z-index:2}
+.st u.l2{left:0}.st u.r2{right:0}
+.heart{padding:0 7px;box-shadow:2px 2px 0 var(--ink);font-size:15px}
+.heart.on{background:var(--coral);color:#000}
+.mv{display:flex;gap:6px}
+.mv button{padding:2px 9px;box-shadow:2px 2px 0 var(--ink);flex:0 0 auto}
+.mv .o{flex:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;display:grid;place-items:center;padding:16px;overflow:auto}
+.modal>div{border:4px solid var(--ink);background:var(--card);box-shadow:8px 8px 0 var(--ink);width:min(780px,100%);max-height:92vh;overflow:auto;padding:16px;position:relative}
+.modal h2{font-size:28px;margin-bottom:10px;padding-right:50px}
+.x{position:absolute;right:12px;top:12px;padding:0 10px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
+.fg label{display:flex;flex-direction:column;gap:3px;font-size:11px;text-transform:uppercase;font-weight:700;color:var(--mute)}
+.fg input,.fg select,.fg textarea{width:100%}
+textarea{min-height:90px;resize:vertical}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px}
+.kpi{border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:12px;color:#000}
+.kpi b{display:block;font:700 40px/1 var(--disp)}
+.kpi span{text-transform:uppercase;font-weight:700;font-size:11px}
+.top4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:700px){.top4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.slot{border:3px solid var(--ink);min-height:170px;position:relative;background:var(--card);box-shadow:4px 4px 0 var(--ink);display:flex;flex-direction:column;justify-content:flex-end;padding:8px;overflow:hidden}
+.slot.over{border-style:dashed;background:color-mix(in srgb,var(--yellow) 30%,var(--card))}
+.slot.fill{color:#000;cursor:grab;background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.12) 0 2px,transparent 2px 12px)}
+.slot .rk{z-index:2;position:absolute;left:0;top:0;background:var(--yellow);color:#000;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);font:700 20px var(--disp);padding:0 10px}
+.slot .rm{z-index:2;background:var(--card);position:absolute;right:6px;top:6px;padding:0 7px;box-shadow:2px 2px 0 var(--ink)}
+.slot h4{font-size:16px;overflow-wrap:anywhere}
+.slot .ph{margin:auto;color:var(--mute);font-weight:700;text-transform:uppercase;text-align:center}
+.pool{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;max-height:190px;overflow:auto;padding:4px}
+.chip{border:2px solid var(--ink);padding:2px 8px;cursor:grab;background:var(--card);font-weight:700;box-shadow:2px 2px 0 var(--ink)}
+.chip:hover{background:var(--yellow);color:#000}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:22px}
+.br{display:grid;grid-template-columns:minmax(80px,32%) 1fr auto;gap:8px;align-items:center;margin:6px 0;font-weight:700}
+.br .lab{overflow-wrap:anywhere;font-size:12px}
+.br .tr{border:2px solid var(--ink);height:20px;background:var(--card)}
+.br .tr i{display:block;height:100%;background:var(--blue);border-right:2px solid var(--ink)}
+.br .n{font-size:11px;text-align:right}
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.dos>div{border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:12px;color:#000}
+.dos h4{font-size:12px;margin-bottom:6px}.dos p{margin:0;font:700 20px/1.1 var(--disp);text-transform:uppercase;overflow-wrap:anywhere}.dos small{display:block;margin-top:6px}
+.hist{display:flex;align-items:flex-end;gap:6px;height:150px;border-bottom:3px solid var(--ink);padding-top:10px}
+.hist div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:10px;font-weight:700}
+.hist i{display:block;width:100%;background:var(--yellow);border:2px solid var(--ink);border-bottom:0}
+.hl{display:flex;gap:6px;font-size:10px;font-weight:700;padding-top:4px}.hl span{flex:1;text-align:center}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.drop{border:4px dashed var(--ink);padding:30px;text-align:center;background:color-mix(in srgb,var(--yellow) 18%,var(--card));font:700 18px var(--disp);text-transform:uppercase}
+.log{background:#000;color:#A3E635;border:3px solid var(--ink);padding:10px;height:220px;overflow:auto;white-space:pre-wrap;font-size:12px}
+.ov{position:fixed;inset:0;z-index:200;background:var(--yellow);color:#000;display:none;place-items:center;border:12px dashed #000;font:700 clamp(26px,6vw,60px)/1 var(--disp);text-transform:uppercase;text-align:center;padding:30px}
+.ov.on{display:grid}
+.toast{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:150;border:3px solid var(--ink);background:var(--yellow);color:#000;padding:10px 14px;font-weight:700;text-transform:uppercase;box-shadow:6px 6px 0 var(--ink);display:flex;gap:10px;align-items:center;max-width:calc(100% - 32px)}
+.reel{font:700 clamp(28px,6vw,54px)/1 var(--disp);text-transform:uppercase;border:4px solid var(--ink);background:var(--yellow);color:#000;padding:30px 14px;text-align:center;margin:14px 0;overflow-wrap:anywhere}
+.mut{color:var(--mute)}
+.hide{display:none!important}
+</style>
+
+<div class="ov" id="ov">DROP CSV / JSON FILE TO IMPORT</div>
+<div class="wrap">
+  <div class="marq"><span id="marq"></span></div>
+  <div class="top">
+    <div><h1>Backlog<br>Brutal</h1><small>Personal game log &amp; backlog tracker · saved in this browser</small></div>
+    <div class="tools">
+      <button class="y" data-act="roulette">🎲 Roulette</button>
+      <button data-act="settings">API key</button>
+      <button id="themeBtn" data-act="theme">Dark mode</button>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="board">Board</button><button data-tab="profile">Profile &amp; Taste</button><button data-tab="discover">Discover</button><button data-tab="data">Import / Export</button>
+  </nav>
+
+  <section id="v-board">
+    <div id="netban"></div>
+    <div id="keyban"></div>
+    <div class="panel">
+      <div class="bar">
+        <div class="search"><input id="addq" placeholder="ADD GAME — start typing a title…" autocomplete="off" aria-label="Add game"><div class="sug hide" id="sug"></div></div>
+        <select id="addcol" aria-label="Add to column"><option>Want to Play</option><option>Playing</option><option>Played</option></select>
+        <span class="stamp" id="queue"></span><span class="stamp y" id="prog"></span>
+      </div>
+      <div id="dupe"></div>
+      <div class="filters">
+        <label>Search<input id="f-q" placeholder="title, dev, notes"></label>
+        <label>Rating<select id="f-r"><option value="">Any</option><option value="4.5">4.5★ &amp; up</option><option value="4">4★ &amp; up</option><option value="3">3★ &amp; up</option><option value="un">Unrated</option></select></label>
+        <label>Genre<select id="f-g"></select></label>
+        <label>Sub-genre<select id="f-s"></select></label>
+        <label>Decade<select id="f-d"><option value="">Any</option><option>1990</option><option>2000</option><option>2010</option><option>2020</option></select></label>
+        <label>Length<select id="f-l"><option value="">Any</option><option value="s">Short &lt;10h</option><option value="m">Medium 10–25h</option><option value="x">Long 25h+</option></select></label>
+        <label>Sort<select id="f-sort"><option value="csv">Original CSV order</option><option value="manual">Manual drag order</option><option value="rhi">Rating high→low</option><option value="rlo">Rating low→high</option><option value="new">Release newest</option><option value="old">Release oldest</option><option value="short">Time shortest</option><option value="long">Time longest</option><option value="az">A–Z</option></select></label>
+      </div>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section id="v-profile" class="hide"></section>
+  <section id="v-discover" class="hide"></section>
+  <section id="v-data" class="hide">
+    <div class="panel">
+      <h2>Bulk add</h2>
+      <p>Paste game titles, one per line. Add <b>| played</b>, <b>| playing</b> or <b>| want</b> to set the column per line. Covers and details are fetched automatically.</p>
+      <textarea id="bulk" style="width:100%;min-height:130px" placeholder="Hades | played&#10;Elden Ring | want&#10;Hollow Knight"></textarea>
+      <div class="bar" style="margin-top:10px"><select id="bulkst" aria-label="Default column"><option>Want to Play</option><option>Playing</option><option>Played</option></select><button class="l" data-act="bulk">Add all</button></div>
+    </div>
+    <div class="panel">
+      <h2>Import</h2>
+      <p>CSV needs <b>Title,Status</b> (Want to Play / Playing / Played). Backups exported from here restore every field. Titles already on the board are skipped.</p>
+      <div class="drop" id="dz">Drop .csv / .json here<br><span class="mut" style="font:400 13px var(--mono)">or</span><br><button class="y" data-act="pick" style="margin-top:8px">Choose file</button><input type="file" id="file" accept=".csv,.json,text/csv,application/json" class="hide"></div>
+    </div>
+    <div class="panel">
+      <h2>Export</h2>
+      <div class="bar" style="margin-top:10px"><button class="l" data-act="exp-csv">Export CSV</button><button class="b" data-act="exp-json">Backup JSON</button><button class="c" data-act="reset">Reset to original list</button></div>
+      <p class="mut">Files are offered through a download button; if your browser blocks it, the text is shown below to copy.</p>
+      <textarea id="exptext" class="hide" style="width:100%;min-height:160px" readonly></textarea>
+    </div>
+    <div class="panel">
+      <h2>Enrichment log</h2>
+      <div class="bar" style="margin:10px 0"><button class="y" data-act="enrich-all">Fetch / refresh all games</button><span id="mode" class="stamp"></span></div>
+      <div class="log" id="log">[idle]</div>
+    </div>
+  </section>
+</div>
+<div id="modal" class="modal hide"></div>
+<div id="toast" class="toast hide"></div>
+
+<script>
+const SEED=[["Binary Domain", "Played"], ["Far Cry 3", "Played"], ["Sekiro: Shadows Die Twice", "Played"], ["Life is Strange", "Played"], ["Call of Duty: Black Ops", "Played"], ["Metal Gear: Rising Revengeance", "Played"], ["Subnautica", "Played"], ["Red Dead Redemption", "Played"], ["Stray", "Played"], ["Singularity", "Played"], ["GTA 5", "Played"], ["A Way Out", "Played"], ["Resident Evil 4 Original", "Played"], ["Mass Effect", "Played"], ["Dead Space", "Played"], ["Mass Effect 1 - 3", "Played"], ["Homefront", "Played"], ["Bulletstorm", "Played"], ["Life is Strange: Before the Storm", "Played"], ["Spec Ops: The Line", "Played"], ["Max Payne", "Played"], ["Alan Wake", "Played"], ["Omori", "Played"], ["The Walking Dead: The Telltale Definitive Series", "Played"], ["Arkham Origin", "Played"], ["The Awesome Adventures of Captain Spirit", "Played"], ["Mafia 2", "Played"], ["BioShock", "Played"], ["Life is Strange 2", "Played"], ["What Remains of Edith Finch", "Played"], ["Call of Duty: Modern Warfare 2", "Played"], ["Max Payne 2", "Played"], ["Max Payne 3", "Played"], ["Time Shift", "Want to Play"], ["Lost Planet 3", "Want to Play"], ["Half Life 1", "Want to Play"], ["Half Life 2", "Want to Play"], ["Life is Strange: True Colors", "Want to Play"], ["Life is Strange: Double Exposure", "Want to Play"], ["Beyond Two Souls", "Want to Play"], ["Firewatch", "Want to Play"], ["Arkham Asylum", "Want to Play"], ["Road 96", "Want to Play"], ["Alan Wake's American Nightmare", "Want to Play"], ["Sleeping Dogs: Definitive Edition", "Want to Play"], ["Far Cry 2", "Want to Play"], ["Far Cry 4", "Want to Play"], ["I Am Alive", "Want to Play"], ["Rage", "Want to Play"], ["Tom Clancy's Ghost Recon Wildlands", "Want to Play"], ["Borderlands", "Want to Play"], ["Wolfenstein: The New Order", "Want to Play"], ["Silent Hill", "Want to Play"], ["Saints Row", "Want to Play"], ["Sleeping Dogs", "Want to Play"], ["Arkham City", "Want to Play"], ["Deus Ex: Human Revolution", "Want to Play"], ["Tomb Raider", "Want to Play"], ["Uncharted 2", "Want to Play"], ["Before Your Eyes", "Want to Play"], ["Little Nightmares", "Want to Play"], ["Behind the Frame: The Finest Scenery", "Want to Play"]];
+/* local metadata: [year, genre, sub-genre, hours to beat, developer] */
+const META={
+"binary domain":[2012,"Shooter","Third-Person Shooter",10,"Yakuza Studio"],
+"far cry 3":[2012,"Shooter","Open World FPS",18,"Ubisoft Montreal"],
+"sekiro: shadows die twice":[2019,"Action","Soulslike",30,"FromSoftware"],
+"life is strange":[2015,"Adventure","Narrative",12,"Dontnod"],
+"call of duty: black ops":[2010,"Shooter","FPS",7,"Treyarch"],
+"metal gear: rising revengeance":[2013,"Action","Hack and Slash",6,"PlatinumGames"],
+"subnautica":[2018,"Adventure","Survival",25,"Unknown Worlds"],
+"red dead redemption":[2010,"Action","Open World Western",20,"Rockstar San Diego"],
+"stray":[2022,"Adventure","Puzzle",5,"BlueTwelve Studio"],
+"singularity":[2010,"Shooter","Sci-Fi FPS",8,"Raven Software"],
+"gta 5":[2013,"Action","Open World Crime",32,"Rockstar North"],
+"a way out":[2018,"Adventure","Co-op Narrative",7,"Hazelight"],
+"resident evil 4 original":[2005,"Horror","Survival Horror",17,"Capcom"],
+"mass effect":[2007,"RPG","Action RPG",25,"BioWare"],
+"dead space":[2008,"Horror","Sci-Fi Horror",12,"EA Redwood Shores"],
+"mass effect 1 - 3":[2012,"RPG","Action RPG",90,"BioWare"],
+"homefront":[2011,"Shooter","FPS",6,"Kaos Studios"],
+"bulletstorm":[2011,"Shooter","FPS",8,"People Can Fly"],
+"life is strange: before the storm":[2017,"Adventure","Narrative",6,"Deck Nine"],
+"spec ops: the line":[2012,"Shooter","Third-Person Shooter",6,"Yager"],
+"max payne":[2001,"Shooter","Third-Person Shooter",8,"Remedy"],
+"alan wake":[2010,"Horror","Psychological",11,"Remedy"],
+"omori":[2020,"RPG","Psychological",18,"Omocat"],
+"the walking dead: the telltale definitive series":[2012,"Adventure","Narrative",30,"Telltale Games"],
+"arkham origin":[2013,"Action","Stealth Brawler",15,"WB Games Montréal"],
+"the awesome adventures of captain spirit":[2018,"Adventure","Narrative",2,"Dontnod"],
+"mafia 2":[2010,"Action","Open World Crime",12,"2K Czech"],
+"bioshock":[2007,"Shooter","Immersive Sim",12,"2K Boston"],
+"life is strange 2":[2018,"Adventure","Narrative",20,"Dontnod"],
+"what remains of edith finch":[2017,"Adventure","Walking Sim",2,"Giant Sparrow"],
+"call of duty: modern warfare 2":[2009,"Shooter","FPS",6,"Infinity Ward"],
+"max payne 2":[2003,"Shooter","Third-Person Shooter",6,"Remedy"],
+"max payne 3":[2012,"Shooter","Third-Person Shooter",12,"Rockstar Studios"],
+"time shift":[2007,"Shooter","Sci-Fi FPS",7,"Saber Interactive"],
+"lost planet 3":[2013,"Shooter","Third-Person Shooter",10,"Spark Unlimited"],
+"half life 1":[1998,"Shooter","Sci-Fi FPS",7,"Valve"],
+"half life 2":[2004,"Shooter","Sci-Fi FPS",13,"Valve"],
+"life is strange: true colors":[2021,"Adventure","Narrative",10,"Deck Nine"],
+"life is strange: double exposure":[2024,"Adventure","Narrative",10,"Deck Nine"],
+"beyond two souls":[2013,"Adventure","Narrative",10,"Quantic Dream"],
+"firewatch":[2016,"Adventure","Walking Sim",5,"Campo Santo"],
+"arkham asylum":[2009,"Action","Stealth Brawler",11,"Rocksteady"],
+"road 96":[2021,"Adventure","Narrative",7,"Digixart"],
+"alan wake's american nightmare":[2012,"Horror","Psychological",5,"Remedy"],
+"sleeping dogs: definitive edition":[2014,"Action","Open World Crime",16,"United Front Games"],
+"far cry 2":[2008,"Shooter","Open World FPS",20,"Ubisoft Montreal"],
+"far cry 4":[2014,"Shooter","Open World FPS",22,"Ubisoft Montreal"],
+"i am alive":[2012,"Action","Survival",6,"Ubisoft Shanghai"],
+"rage":[2011,"Shooter","Sci-Fi FPS",12,"id Software"],
+"tom clancy's ghost recon wildlands":[2017,"Shooter","Tactical Shooter",30,"Ubisoft Paris"],
+"borderlands":[2009,"Shooter","Looter Shooter",25,"Gearbox"],
+"wolfenstein: the new order":[2014,"Shooter","FPS",12,"MachineGames"],
+"silent hill":[1999,"Horror","Survival Horror",8,"Team Silent"],
+"saints row":[2006,"Action","Open World Crime",15,"Volition"],
+"sleeping dogs":[2012,"Action","Open World Crime",16,"United Front Games"],
+"arkham city":[2011,"Action","Stealth Brawler",20,"Rocksteady"],
+"deus ex: human revolution":[2011,"RPG","Immersive Sim",22,"Eidos Montréal"],
+"tomb raider":[2013,"Action","Action Adventure",12,"Crystal Dynamics"],
+"uncharted 2":[2009,"Action","Action Adventure",10,"Naughty Dog"],
+"before your eyes":[2021,"Adventure","Narrative",2,"GoodbyeWorld Games"],
+"little nightmares":[2017,"Horror","Puzzle Platformer",4,"Tarsier Studios"],
+"behind the frame: the finest scenery":[2020,"Adventure","Puzzle",2,"Silver Lining Interactive"]
+};
+const EXTRA=[
+["The Last of Us",2013,"Action","Action Adventure",15,"Naughty Dog"],
+["Control",2019,"Action","Action Adventure",12,"Remedy"],
+["Prey",2017,"Shooter","Immersive Sim",18,"Arkane Austin"],
+["Dishonored",2012,"Action","Immersive Sim",12,"Arkane Lyon"],
+["Metro 2033",2010,"Shooter","Sci-Fi FPS",9,"4A Games"],
+["Metro: Last Light",2013,"Shooter","Sci-Fi FPS",10,"4A Games"],
+["S.T.A.L.K.E.R.: Shadow of Chernobyl",2007,"Shooter","Open World FPS",25,"GSC Game World"],
+["Alien: Isolation",2014,"Horror","Survival Horror",15,"Creative Assembly"],
+["Outlast",2013,"Horror","Survival Horror",5,"Red Barrels"],
+["Amnesia: The Dark Descent",2010,"Horror","Psychological",8,"Frictional Games"],
+["Resident Evil 2 (2019)",2019,"Horror","Survival Horror",11,"Capcom"],
+["Condemned: Criminal Origins",2005,"Horror","Psychological",8,"Monolith"],
+["F.E.A.R.",2005,"Shooter","FPS",8,"Monolith"],
+["Disco Elysium",2019,"RPG","Narrative",30,"ZA/UM"],
+["The Wolf Among Us",2013,"Adventure","Narrative",8,"Telltale Games"],
+["Heavy Rain",2010,"Adventure","Narrative",10,"Quantic Dream"],
+["Detroit: Become Human",2018,"Adventure","Narrative",12,"Quantic Dream"],
+["Oxenfree",2016,"Adventure","Narrative",5,"Night School Studio"],
+["Return of the Obra Dinn",2018,"Adventure","Puzzle",8,"Lucas Pope"],
+["Red Dead Redemption 2",2018,"Action","Open World Western",50,"Rockstar Games"],
+["Mafia: Definitive Edition",2020,"Action","Open World Crime",12,"Hangar 13"],
+["Metal Gear Solid 3: Snake Eater",2004,"Action","Stealth",15,"Konami"],
+["Yakuza 0",2015,"Action","Open World Crime",30,"Sega"],
+["NieR: Automata",2017,"RPG","Action RPG",25,"PlatinumGames"],
+["Bayonetta",2009,"Action","Hack and Slash",12,"PlatinumGames"],
+["Dark Souls",2011,"Action","Soulslike",40,"FromSoftware"],
+["Bloodborne",2015,"Action","Soulslike",35,"FromSoftware"],
+["Elden Ring",2022,"Action","Soulslike",60,"FromSoftware"],
+["Hollow Knight",2017,"Action","Metroidvania",30,"Team Cherry"],
+["Inside",2016,"Adventure","Puzzle Platformer",4,"Playdead"],
+["Limbo",2010,"Adventure","Puzzle Platformer",3,"Playdead"],
+["Gone Home",2013,"Adventure","Walking Sim",2,"The Fullbright Company"],
+["Dishonored 2",2016,"Action","Immersive Sim",15,"Arkane Lyon"],
+["Wolfenstein II: The New Colossus",2017,"Shooter","FPS",12,"MachineGames"],
+["Doom (2016)",2016,"Shooter","FPS",13,"id Software"],
+["Batman: Arkham Knight",2015,"Action","Stealth Brawler",18,"Rocksteady"],
+["Horizon Zero Dawn",2017,"Action","Open World Action RPG",30,"Guerrilla"],
+["Cyberpunk 2077",2020,"RPG","Open World Action RPG",30,"CD Projekt Red"],
+["Dying Light",2015,"Action","Survival",25,"Techland"],
+["The Evil Within",2014,"Horror","Survival Horror",14,"Tango Gameworks"],
+["Until Dawn",2015,"Horror","Narrative",9,"Supermassive Games"],
+["Telling Lies",2019,"Adventure","Narrative",4,"Sam Barlow"]
+];
+const STATUSES=["Want to Play","Playing","Played"];
+const COLS={"Want to Play":"b","Playing":"c","Played":"l"};
+const PAL=["#FFDE00","#A3E635","#FF5E5B","#3B82F6","#FDBA74","#C4B5FD","#5EEAD4"];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).toLowerCase().trim();
+let S={games:[],top4:[null,null,null,null],next:1,sort:"csv",key:"",dark:null};
+let ui={q:"",r:"",g:"",s:"",d:"",l:""}, tab="board", prev=null;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+function save(){lsSet("bb-state",JSON.stringify(S))}
+function mk(title,status,order){const m=META[norm(title)];const g={id:"g"+(S.next++),title,status,csvOrder:order,manualOrder:order,rating:0,liked:false,
+  year:m?m[0]:null,genre:m?m[1]:"",sub:m?m[2]:"",hours:m?m[3]:null,dev:m?m[4]:"",desc:"",platforms:"",score:"",notes:"",date:"",enriched:!!m};
+  if(m)g.desc=`${m[2]} ${m[1].toLowerCase()} game from ${m[4]}, released ${m[0]}. Typical time to beat about ${m[3]}h.`;return g}
+function seed(){S={games:[],top4:[null,null,null,null],next:1,sort:"csv",key:S.key||"",dark:S.dark};SEED.forEach((r,i)=>S.games.push(mk(r[0],r[1],i)))}
+(function load(){const raw=lsGet("bb-state");if(raw){try{const o=JSON.parse(raw);if(o&&Array.isArray(o.games)){S=Object.assign(S,o)}else seed()}catch(e){seed()}}else seed();save()})();
+const byId=id=>S.games.find(g=>g.id===id);
+const coverImg=g=>g.img?`<img src="${esc(g.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList&&this.parentNode.classList.remove('hasimg');this.remove()">`:"";
+const pad=n=>String(n+1).padStart(3,"0");
+const hue=t=>{let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
+const initials=t=>{const w=t.replace(/[^A-Za-z0-9 ]/g,"").split(/\s+/).filter(Boolean);return(w.length>1?w[0][0]+w[1][0]:(w[0]||"?").slice(0,2)).toUpperCase()};
+
+/* ---------- toast ---------- */
+let tt;function toast(msg,undo){const t=$("#toast");t.innerHTML=`<span>${esc(msg)}</span>`+(undo?`<button data-act="undo">Undo</button>`:"");t.classList.remove("hide");clearTimeout(tt);tt=setTimeout(()=>t.classList.add("hide"),undo?9000:3500)}
+function snap(){prev=JSON.stringify(S)}
+
+/* ---------- theme ---------- */
+function applyTheme(){const r=document.documentElement;if(S.dark===true)r.setAttribute("data-theme","dark");else if(S.dark===false)r.setAttribute("data-theme","light");else r.removeAttribute("data-theme");
+  const isDark=S.dark===true||(S.dark===null&&matchMedia("(prefers-color-scheme:dark)").matches);$("#themeBtn").textContent=isDark?"Light mode":"Dark mode"}
+
+/* ---------- filtering / sorting ---------- */
+const SORT={csv:(a,b)=>a.csvOrder-b.csvOrder,manual:(a,b)=>a.manualOrder-b.manualOrder||a.csvOrder-b.csvOrder,rhi:(a,b)=>b.rating-a.rating,rlo:(a,b)=>a.rating-b.rating,
+ new:(a,b)=>(b.year||0)-(a.year||0),old:(a,b)=>(a.year||9999)-(b.year||9999),short:(a,b)=>(a.hours||9999)-(b.hours||9999),long:(a,b)=>(b.hours||0)-(a.hours||0),az:(a,b)=>a.title.localeCompare(b.title)};
+function passes(g){
+  if(ui.q){const q=norm(ui.q);if(!(norm(g.title).includes(q)||norm(g.dev).includes(q)||norm(g.notes).includes(q)))return false}
+  if(ui.r==="un"&&g.rating)return false; if(ui.r&&ui.r!=="un"&&g.rating<+ui.r)return false;
+  if(ui.g&&g.genre!==ui.g)return false; if(ui.s&&g.sub!==ui.s)return false;
+  if(ui.d&&(!g.year||Math.floor(g.year/10)*10!==+ui.d))return false;
+  if(ui.l){const h=g.hours;if(h==null)return false;if(ui.l==="s"&&h>=10)return false;if(ui.l==="m"&&(h<10||h>25))return false;if(ui.l==="x"&&h<=25)return false}
+  return true}
+function fillSelects(){
+  const gs=[...new Set(S.games.map(g=>g.genre).filter(Boolean))].sort(), ss=[...new Set(S.games.filter(g=>!ui.g||g.genre===ui.g).map(g=>g.sub).filter(Boolean))].sort();
+  $("#f-g").innerHTML=`<option value="">Any</option>`+gs.map(x=>`<option ${x===ui.g?"selected":""}>${esc(x)}</option>`).join("");
+  $("#f-s").innerHTML=`<option value="">Any</option>`+ss.map(x=>`<option ${x===ui.s?"selected":""}>${esc(x)}</option>`).join("");
+  $("#f-sort").value=S.sort}
+
+/* ---------- stars ---------- */
+function stars(r,gid){let h=`<span class="stars" data-gid="${gid}" role="img" aria-label="${r||"no"} stars">`;
+  for(let i=1;i<=5;i++){const c=r>=i?"f":(r>=i-.5?"h":"");h+=`<span class="st">★<i class="${c}">★</i><u class="l2" data-act="rate" data-gid="${gid}" data-v="${i-.5}"></u><u class="r2" data-act="rate" data-gid="${gid}" data-v="${i}"></u></span>`}
+  return h+`</span>`}
+
+/* ---------- board ---------- */
+function card(g){const lbl=g.hours?`~${g.hours}H`:"~?H";
+  return `<article class="card" draggable="true" data-id="${g.id}" tabindex="0">
+  <div class="ct"><span class="grip" title="Drag">⋮⋮</span><span>[CSV #${pad(g.csvOrder)}]</span><span class="sp"></span>${g.year?`<span class="badge">${g.year}</span>`:""}</div>
+  <div class="cover ${g.img?"hasimg":""}" style="background-color:${hue(g.title)}" data-act="open" data-id="${g.id}">${coverImg(g)}<b>${esc(initials(g.title))}</b><small>${esc(g.genre||"Unsorted")}</small></div>
+  <div class="cb"><h3 data-act="open" data-id="${g.id}">${esc(g.title)}</h3>
+  <div class="pills">${g.genre?`<span class="pill y">${esc(g.genre)}</span>`:""}${g.sub?`<span class="pill">${esc(g.sub)}</span>`:""}</div>
+  <div class="row"><span class="stamp">${lbl}</span>${stars(g.rating,g.id)}<button class="heart ${g.liked?"on":""}" data-act="like" data-id="${g.id}" aria-label="Like" aria-pressed="${g.liked}">♥</button></div>
+  <div class="mv"><button data-act="mv" data-id="${g.id}" data-d="-1" ${g.status===STATUSES[0]?"disabled":""} aria-label="Move left">←</button><button class="o" data-act="open" data-id="${g.id}">Details</button><button data-act="mv" data-id="${g.id}" data-d="1" ${g.status===STATUSES[2]?"disabled":""} aria-label="Move right">→</button></div></div></article>`}
+function renderBoard(){
+  fillSelects();
+  $("#board").innerHTML=STATUSES.map(st=>{const all=S.games.filter(g=>g.status===st), list=all.filter(passes).sort(SORT[S.sort]);
+    const hrs=list.reduce((a,g)=>a+(g.hours||0),0);
+    return `<div class="col"><div class="colh ${COLS[st]}"><h2>${st}</h2><span>${list.length}${list.length!==all.length?"/"+all.length:""} GAMES · ~${hrs}H</span></div>
+    <div class="colb" data-col="${st}">${list.length?list.map(card).join(""):`<div class="empty">Drop games here</div>`}</div></div>`}).join("");
+  const q=S.games.filter(g=>g.status==="Want to Play").reduce((a,g)=>a+(g.hours||0),0);$("#queue").textContent=`BACKLOG QUEUE: ~${q}H`;
+  $("#keyban").innerHTML=S.key?"":`<div class="panel y" style="color:#000"><b>GET REAL COVERS + DATA FOR EVERY GAME:</b> add a free RAWG API key (rawg.io/apidocs). <button data-act="settings" style="margin-left:8px">Add key</button></div>`;buildMarq()}
+function buildMarq(){const n=S.games.length,p=S.games.filter(g=>g.status==="Played").length;const t=`★ ${n} GAMES LOGGED ★ ${p} PLAYED ★ ${S.games.filter(g=>g.status==="Want to Play").length} IN THE BACKLOG ★ DRAG CARDS BETWEEN COLUMNS ★ DROP A CSV ANYWHERE ★ `;$("#marq").textContent=t.repeat(6)}
+
+/* move / reorder */
+function moveTo(id,status,beforeId,force){const g=byId(id);if(!g)return;const was=g.status;g.status=status;
+  if(status==="Played"&&!g.date)g.date=new Date().toISOString().slice(0,10);
+  const list=S.games.filter(x=>x.status===status&&x.id!==id).sort(SORT[S.sort]);
+  const i=beforeId?list.findIndex(x=>x.id===beforeId):-1;if(i<0)list.push(g);else list.splice(i,0,g);
+  list.forEach((x,k)=>x.manualOrder=k);
+  if(force&&S.sort!=="manual"){S.sort="manual";toast("Sort switched to manual drag order")}
+  save();renderBoard();if(tab==="profile")renderProfile()}
+
+/* drag and drop */
+let drag=null;
+document.addEventListener("dragstart",e=>{
+  const c=e.target.closest&&e.target.closest(".card");if(c){drag={t:"g",id:c.dataset.id};e.dataTransfer.setData("text/plain","g:"+drag.id);e.dataTransfer.effectAllowed="move";setTimeout(()=>c.classList.add("dragging"),0);return}
+  const ch=e.target.closest&&e.target.closest(".chip");if(ch){drag={t:"g",id:ch.dataset.id};e.dataTransfer.setData("text/plain","g:"+drag.id);return}
+  const sl=e.target.closest&&e.target.closest(".slot.fill");if(sl){drag={t:"s",i:+sl.dataset.i};e.dataTransfer.setData("text/plain","s:"+drag.i)}});
+document.addEventListener("dragend",()=>{drag=null;clearDrop();$$(".dragging").forEach(x=>x.classList.remove("dragging"))});
+function clearDrop(){$$(".over,.db,.da").forEach(x=>x.classList.remove("over","db","da"))}
+let tgt=null;
+document.addEventListener("dragover",e=>{
+  if(isFile(e)){e.preventDefault();return}
+  if(!drag)return;
+  const cb=e.target.closest(".colb");
+  if(cb&&drag.t==="g"){e.preventDefault();clearDrop();cb.classList.add("over");
+    const c=e.target.closest(".card");tgt={col:cb.dataset.col,before:null};
+    if(c&&c.dataset.id!==drag.id){const r=c.getBoundingClientRect();if(e.clientY<r.top+r.height/2){c.classList.add("db");tgt.before=c.dataset.id}else{const nx=c.nextElementSibling;if(nx&&nx.classList.contains("card")&&nx.dataset.id!==drag.id){nx.classList.add("db");tgt.before=nx.dataset.id}else c.classList.add("da")}}
+    return}
+  const sl=e.target.closest(".slot");if(sl){e.preventDefault();clearDrop();sl.classList.add("over");tgt={slot:+sl.dataset.i}}});
+document.addEventListener("drop",e=>{
+  if(isFile(e)){e.preventDefault();$("#ov").classList.remove("on");fdepth=0;const f=e.dataTransfer.files[0];if(f)importFile(f);return}
+  if(!drag)return;const t=tgt;clearDrop();if(!t)return;
+  if(t.col&&drag.t==="g"){e.preventDefault();moveTo(drag.id,t.col,t.before,true)}
+  else if(t.slot!=null){e.preventDefault();
+    if(drag.t==="g"){const g=byId(drag.id);if(g&&g.status==="Played"||g){const ex=S.top4.indexOf(drag.id);if(ex>=0)S.top4[ex]=S.top4[t.slot];S.top4[t.slot]=drag.id}}
+    else{const a=S.top4[drag.i];S.top4[drag.i]=S.top4[t.slot];S.top4[t.slot]=a}
+    save();renderProfile()}
+  drag=null;tgt=null});
+document.addEventListener("dragleave",e=>{if(!e.relatedTarget)clearDrop()});
+/* file drop overlay */
+const isFile=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes("Files");
+let fdepth=0;
+window.addEventListener("dragenter",e=>{if(isFile(e)){fdepth++;$("#ov").classList.add("on")}});
+window.addEventListener("dragleave",e=>{if(isFile(e)){fdepth=Math.max(0,fdepth-1);if(!fdepth)$("#ov").classList.remove("on")}});
+window.addEventListener("dragover",e=>{if(isFile(e))e.preventDefault()});
+
+/* ---------- click handling ---------- */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-act]");
+  if(!e.target.closest(".search"))$("#sug").classList.add("hide");
+  if(!t)return;const a=t.dataset.act,id=t.dataset.id;
+  if(a==="open")openModal(id);
+  else if(a==="mv"){const g=byId(id);const n=STATUSES[STATUSES.indexOf(g.status)+ +t.dataset.d];if(n){const mx=Math.max(-1,...S.games.filter(x=>x.status===n).map(x=>x.manualOrder));g.manualOrder=mx+1;moveTo(id,n,null,false)}}
+  else if(a==="like"){const g=byId(id);g.liked=!g.liked;save();renderBoard();if(tab==="profile")renderProfile()}
+  else if(a==="rate"){const g=byId(t.dataset.gid);const v=+t.dataset.v;g.rating=g.rating===v?0:v;save();renderBoard();if(tab==="profile")renderProfile();if(!$("#modal").classList.contains("hide")&&mid===g.id)openModal(g.id)}
+  else if(a==="theme"){const isDark=S.dark===true||(S.dark===null&&matchMedia("(prefers-color-scheme:dark)").matches);S.dark=!isDark;save();applyTheme()}
+  else if(a==="settings")settingsModal();
+  else if(a==="roulette")roulette();
+  else if(a==="close")closeModal();
+  else if(a==="undo"){if(prev){S=JSON.parse(prev);prev=null;save();applyTheme();renderAll();toast("Undone")}}
+  else if(a==="pick")$("#file").click();
+  else if(a==="exp-csv")exportCSV();
+  else if(a==="exp-json")exportFile("backlog-brutal.json",JSON.stringify(S,null,1),"application/json");
+  else if(a==="reset"){snap();const k=S.key,d=S.dark;seed();S.key=k;S.dark=d;save();renderAll();toast("Reset to original CSV",true)}
+  else if(a==="enrich-all"){S.games.forEach(g=>{if(!S.key)g.imgV=0});netCheck().then(ok=>{if(ok)enrichQueue(S.games.map(g=>g.id));else log("Cannot reach the internet from here.")})}
+  else if(a==="slotrm"){S.top4[+t.dataset.i]=null;save();renderProfile()}
+  else if(a==="chip"){const i=S.top4.indexOf(null);if(i>=0){S.top4[i]=id;save();renderProfile()}else toast("All four slots full — drag onto one")}
+  else if(a==="addrec"){addGame(catalog().find(c=>c.title===t.dataset.t),"Want to Play");renderDiscover()}
+  else if(a==="spin")spin();
+  else if(a==="bulk"){const def=$("#bulkst").value;let mx=Math.max(-1,...S.games.map(g=>g.csvOrder)),n=0,dup=0;const ids=[];snap();
+    $("#bulk").value.split(/\n/).forEach(l=>{const[t,st]=l.split("|").map(x=>x&&x.trim());if(!t)return;if(S.games.some(g=>norm(g.title)===norm(t))){dup++;return}
+      const g=mk(t,st?mapStatus(st):def,++mx);S.games.push(g);ids.push(g.id);n++});
+    if(n){save();renderAll();$("#bulk").value="";toast(`Added ${n} games${dup?`, ${dup} duplicates skipped`:""}`,true);log(`BULK: ${n} added`);enrichQueue(ids)}else toast(dup?"All of those are already on your board":"Nothing to add")}
+  else if(a==="addlive"){const x=liveMap[id];if(x){addGame({title:x.name,img:x.background_image,meta:[x.released?+x.released.slice(0,4):null,classify((x.genres||[]).map(t=>t.name),[],"","")[0],"",x.playtime||null,""]},"Want to Play");renderDiscover()}}
+  else if(a==="roul-play"){const g=byId(id);if(g){moveTo(id,"Playing",null,false);closeModal();toast(g.title+" → Playing")}}
+  else if(a==="save")saveModal();
+  else if(a==="del"){snap();S.games=S.games.filter(g=>g.id!==id);S.top4=S.top4.map(x=>x===id?null:x);save();closeModal();renderAll();toast("Deleted",true)}
+  else if(a==="sugpick")pickSug(+t.dataset.i);
+  else if(a==="addcustom"){addGame({title:t.dataset.t},$("#addcol").value);$("#addq").value="";$("#sug").classList.add("hide");$("#dupe").innerHTML=""}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab)});
+
+/* ---------- filters wiring ---------- */
+["q","r","g","s","d","l"].forEach(k=>$("#f-"+k).addEventListener("input",e=>{ui[k]=e.target.value;if(k==="g")ui.s="";renderBoard()}));
+$("#f-sort").addEventListener("change",e=>{S.sort=e.target.value;save();renderBoard()});
+
+/* ---------- add game ---------- */
+let sugList=[],sugT;
+function catalog(){return EXTRA.map(x=>({title:x[0],meta:x.slice(1)}))}
+$("#addq").addEventListener("input",e=>{const q=e.target.value.trim();clearTimeout(sugT);$("#dupe").innerHTML="";if(q.length<2){$("#sug").classList.add("hide");return}
+  const dup=S.games.find(g=>norm(g.title)===norm(q));if(dup)$("#dupe").innerHTML=`<div class="warn">⚠ Already on your board: ${esc(dup.title)} (${esc(dup.status)})</div>`;
+  sugList=catalog().filter(c=>norm(c.title).includes(norm(q))&&!S.games.some(g=>norm(g.title)===norm(c.title))).slice(0,6);
+  drawSug(q);
+  if(S.key)sugT=setTimeout(async()=>{try{const j=await rawg("games",{search:q,page_size:6});
+    const more=(j.results||[]).filter(x=>!S.games.some(g=>norm(g.title)===norm(x.name))&&!sugList.some(s=>norm(s.title)===norm(x.name))).map(x=>({title:x.name,img:x.background_image,meta:[x.released?+x.released.slice(0,4):null,classify((x.genres||[]).map(t=>t.name),[],"","")[0],"",x.playtime||null,""]}));
+    sugList=more.concat(sugList).slice(0,8);drawSug(q)}catch(err){}},350);
+  else sugT=setTimeout(async()=>{try{const u="https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent(q+" video game")+"&gsrlimit=8&prop=pageimages&piprop=thumbnail&pilicense=any&pithumbsize=480&format=json&origin=*";
+    const j=await(await fetch(u)).json();const pages=Object.values((j.query||{}).pages||{}).sort((a,b)=>a.index-b.index).filter(p=>/video game/i.test(p.title)||(p.thumbnail&&simp(p.title).includes(simp(q))));
+    const more=pages.map(p=>({title:p.title.replace(/\s*\(.*?video game\)/i,""),img:p.thumbnail&&p.thumbnail.source,meta:[null,"","",null,""]})).filter(x=>!S.games.some(g=>norm(g.title)===norm(x.title))&&!sugList.some(s=>norm(s.title)===norm(x.title)));
+    sugList=more.concat(sugList).slice(0,8);drawSug(q)}catch(err){}},350)});
+function drawSug(q){$("#sug").innerHTML=sugList.map((c,i)=>`<button data-act="sugpick" data-i="${i}"><span class="mini" style="background:${hue(c.title)};overflow:hidden">${c.img?`<img src="${esc(c.img)}" alt="" style="width:100%;height:100%;object-fit:cover" referrerpolicy="no-referrer" onerror="this.remove()">`:esc(initials(c.title))}</span><span><b>${esc(c.title)}</b><br><span class="mut">${c.meta[0]||"?"} · ${esc(c.meta[1])}${c.meta[2]?" / "+esc(c.meta[2]):""}</span></span></button>`).join("")
+  +`<button data-act="addcustom" data-t="${esc(q)}"><span class="mini y">+</span><span><b>Add “${esc(q)}” as a custom entry</b></span></button>`;$("#sug").classList.remove("hide")}
+function pickSug(i){const c=sugList[i];addGame(c,$("#addcol").value);$("#addq").value="";$("#sug").classList.add("hide")}
+function addGame(c,status){if(S.games.some(g=>norm(g.title)===norm(c.title))){toast("Already on your board");return}
+  const mx=Math.max(-1,...S.games.map(g=>g.csvOrder));const g=mk(c.title,status,mx+1);
+  if(c.meta&&!g.enriched){const m=c.meta;g.year=m[0];g.genre=m[1];g.sub=m[2];g.hours=m[3];g.dev=m[4]||"";g.desc=`${m[2]||m[1]} game${g.dev?" from "+g.dev:""}${m[0]?", released "+m[0]:""}.`;g.enriched=true}
+  if(c.img)g.img=c.img;
+  S.games.push(g);save();renderAll();toast(`Added ${g.title} → ${status}`);
+  enrichOne(g).then(()=>{save();renderAll()}).catch(()=>{})}
+
+/* ---------- modal ---------- */
+let mid=null;
+function closeModal(){$("#modal").classList.add("hide");mid=null}
+function openModal(id){const g=byId(id);if(!g)return;mid=id;
+  const opt=a=>a.map(s=>`<option ${s===g.status?"selected":""}>${s}</option>`).join("");
+  $("#modal").innerHTML=`<div role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Close">✕</button><h2>${esc(g.title)}</h2>
+  <div class="pills"><span class="pill y">[CSV #${pad(g.csvOrder)}]</span>${g.genre?`<span class="pill">${esc(g.genre)}</span>`:""}${g.sub?`<span class="pill">${esc(g.sub)}</span>`:""}</div>
+  ${g.img?`<img class="mimg" src="${esc(g.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:""}<p>${esc(g.desc||"No description yet. Add a RAWG key and re-run enrichment, or write your own below.")}</p>
+  <div class="row" style="margin:8px 0">${stars(g.rating,g.id)}<button class="heart ${g.liked?"on":""}" data-act="like" data-id="${g.id}">♥</button></div>
+  <div class="fg">
+   <label>Title<input id="m-title" value="${esc(g.title)}"></label>
+   <label>Status<select id="m-status">${opt(STATUSES)}</select></label>
+   <label>Genre<input id="m-genre" value="${esc(g.genre)}"></label>
+   <label>Sub-genre<input id="m-sub" value="${esc(g.sub)}"></label>
+   <label>Release year<input id="m-year" type="number" value="${g.year??""}"></label>
+   <label>Hours to beat<input id="m-hours" type="number" step="0.5" value="${g.hours??""}"></label>
+   <label>Developer / publisher<input id="m-dev" value="${esc(g.dev)}"></label>
+   <label>Platforms<input id="m-plat" value="${esc(g.platforms)}"></label>
+   <label>Community score<input id="m-score" value="${esc(g.score)}"></label>
+   <label>Date played<input id="m-date" type="date" value="${esc(g.date)}"></label>
+   <label>Cover image URL<input id="m-img" value="${esc(g.img||"")}"></label>
+  </div>
+  <label style="display:block;font-size:11px;text-transform:uppercase;font-weight:700;color:var(--mute)">Description<textarea id="m-desc" style="min-height:60px">${esc(g.desc)}</textarea></label>
+  <label style="display:block;font-size:11px;text-transform:uppercase;font-weight:700;color:var(--mute);margin-top:10px">Review / notes<textarea id="m-notes">${esc(g.notes)}</textarea></label>
+  <div class="bar" style="margin-top:14px"><button class="l" data-act="save">Save</button><button data-act="close">Cancel</button><button class="c" data-act="del" data-id="${g.id}">Delete</button></div></div>`;
+  $("#modal").classList.remove("hide");$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()}}
+function saveModal(){const g=byId(mid);if(!g)return;const v=i=>$("#m-"+i).value;
+  g.title=v("title").trim()||g.title;g.genre=v("genre").trim();g.sub=v("sub").trim();g.year=v("year")?+v("year"):null;g.hours=v("hours")?+v("hours"):null;
+  g.dev=v("dev");g.platforms=v("plat");g.score=v("score");g.date=v("date");g.img=v("img").trim();g.desc=v("desc");g.notes=v("notes");
+  const ns=v("status");if(ns!==g.status){const mx=Math.max(-1,...S.games.filter(x=>x.status===ns).map(x=>x.manualOrder));g.status=ns;g.manualOrder=mx+1}
+  save();closeModal();renderAll();toast("Saved")}
+function settingsModal(){$("#modal").innerHTML=`<div role="dialog" aria-modal="true"><button class="x" data-act="close">✕</button><h2>RAWG API key</h2>
+  <p>RAWG is a free game database with cover art, genres, release dates, average playtime, developers and descriptions. With a key, every game on your board gets real data.</p>
+  <ol><li>Sign up free at <a href="https://rawg.io/apidocs" target="_blank" rel="noopener" style="color:var(--ink)">rawg.io/apidocs</a> and copy your key.</li><li>Paste it below and save. All your games are fetched automatically.</li></ol>
+  <p class="mut">This only works when the page is opened as a local file, not inside claude.ai.</p>
+  <label style="font-size:11px;text-transform:uppercase;font-weight:700;color:var(--mute)">RAWG API key<input id="keyin" style="width:100%" value="${esc(S.key)}" placeholder="paste key"></label>
+  <div class="bar" style="margin-top:12px"><button class="l" id="keysave">Save &amp; fetch all</button><button class="y" id="keytest">Test key</button><button data-act="close">Close</button></div><p id="keymsg" class="mut"></p></div>`;
+  $("#modal").classList.remove("hide");$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
+  $("#keytest").onclick=async()=>{const old=S.key;S.key=$("#keyin").value.trim();try{const j=await rawg("games",{page_size:1});$("#keymsg").textContent="✔ Key works ("+(j.count||0)+" games in RAWG)"}catch(e){$("#keymsg").textContent="✘ "+(e.auth?e.message:e instanceof TypeError?"Cannot reach rawg.io (offline or blocked here)":e.message)}S.key=old};
+  $("#keysave").onclick=()=>{S.key=$("#keyin").value.trim();save();closeModal();updMode();renderBoard();if(S.key){toast("Key saved. Fetching all games…");enrichQueue(S.games.map(g=>g.id))}else toast("Key cleared")}}
+
+/* ---------- roulette ---------- */
+function roulette(){const gs=[...new Set(S.games.filter(g=>g.status==="Want to Play").map(g=>g.genre).filter(Boolean))].sort();
+  $("#modal").innerHTML=`<div role="dialog" aria-modal="true"><button class="x" data-act="close">✕</button><h2>Backlog roulette</h2>
+  <div class="bar"><label><input type="checkbox" id="r-u15"> Under 15h</label><select id="r-g" aria-label="Genre"><option value="">Any genre</option>${gs.map(x=>`<option>${esc(x)}</option>`).join("")}</select></div>
+  <div class="reel" id="reel">???</div><div class="bar"><button class="y" data-act="spin">Spin</button><span id="rbtn"></span></div></div>`;
+  $("#modal").classList.remove("hide");$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()}}
+let spinning=false;
+function spin(){if(spinning)return;const u=$("#r-u15").checked,gv=$("#r-g").value;
+  const pool=S.games.filter(g=>g.status==="Want to Play"&&(!u||(g.hours!=null&&g.hours<15))&&(!gv||g.genre===gv));
+  const reel=$("#reel");$("#rbtn").innerHTML="";if(!pool.length){reel.textContent="NOTHING MATCHES";return}
+  spinning=true;let n=0;const total=22,iv=setInterval(()=>{reel.textContent=pool[Math.floor(Math.random()*pool.length)].title;n++;
+    if(n>=total){clearInterval(iv);spinning=false;const w=pool[Math.floor(Math.random()*pool.length)];reel.textContent=w.title;
+      $("#rbtn").innerHTML=`<span class="pill y">${w.hours?"~"+w.hours+"H":"?H"} · ${esc(w.genre||"")}</span> <button class="l" data-act="roul-play" data-id="${w.id}">Start playing</button>`}},n<10?70:110)}
+
+/* ---------- profile ---------- */
+function bars(map,color){const rows=Object.entries(map).sort((a,b)=>b[1].n-a[1].n);const max=Math.max(1,...rows.map(r=>r[1].n));const tot=rows.reduce((a,r)=>a+r[1].n,0)||1;
+  return rows.map(([k,v])=>{const avg=v.r.length?(v.r.reduce((a,b)=>a+b,0)/v.r.length).toFixed(1)+"★":"—";return `<div class="br"><div class="lab">${esc(k)}</div><div class="tr"><i style="width:${v.n/max*100}%;background:${color}"></i></div><div class="n">${v.n} · ${Math.round(v.n/tot*100)}% · ${avg}</div></div>`}).join("")||`<p class="mut">No played games yet.</p>`}
+function group(list,key){const m={};list.forEach(g=>{const k=g[key]||"Unsorted";(m[k]=m[k]||{n:0,r:[]}).n++;if(g.rating)m[k].r.push(g.rating)});return m}
+function renderProfile(){const played=S.games.filter(g=>g.status==="Played"),rated=played.filter(g=>g.rating);
+  const hrs=played.reduce((a,g)=>a+(g.hours||0),0), avg=rated.length?(rated.reduce((a,g)=>a+g.rating,0)/rated.length).toFixed(2):"—";
+  const slots=S.top4.map((id,i)=>{const g=id&&byId(id);return g?`<div class="slot fill" draggable="true" data-i="${i}" style="background-color:${hue(g.title)}">${coverImg(g)}<span class="rk">0${i+1}</span><button class="rm" data-act="slotrm" data-i="${i}" aria-label="Remove">✕</button><h4>${esc(g.title)}</h4><span class="pill" style="background:#fff;width:fit-content">${g.year||"?"}</span></div>`
+    :`<div class="slot" data-i="${i}"><span class="rk">0${i+1}</span><div class="ph">Drag a game here</div></div>`}).join("");
+  const pool=[...S.games].sort((a,b)=>(b.status==="Played")-(a.status==="Played")||b.rating-a.rating||a.csvOrder-b.csvOrder).filter(g=>!S.top4.includes(g.id)&&g.status==="Played").map(g=>`<span class="chip" draggable="true" data-id="${g.id}" data-act="chip">${esc(g.title)}${g.rating?" "+g.rating+"★":""}</span>`).join("");
+  // taste
+  const dec={},len={Short:0,Medium:0,Long:0};played.forEach(g=>{if(g.year){const d=Math.floor(g.year/10)*10+"s";dec[d]=(dec[d]||0)+1}if(g.hours!=null)len[g.hours<10?"Short":g.hours<=25?"Medium":"Long"]++});
+  const topOf=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0];const fd=topOf(dec),fl=topOf(len);
+  const gm=group(played,"genre");const comfort=Object.entries(gm).sort((a,b)=>b[1].n-a[1].n).slice(0,3);
+  const loved=Object.entries(gm).filter(([k,v])=>v.r.length).map(([k,v])=>[k,v.r.reduce((a,b)=>a+b,0)/v.r.length]).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const hist=Array.from({length:10},(_,i)=>(i+1)/2).map(v=>({v,n:rated.filter(g=>g.rating===v).length}));const hm=Math.max(1,...hist.map(h=>h.n));
+  $("#v-profile").innerHTML=`<div class="panel"><h2 style="margin-bottom:12px">Top 4 favorites</h2><div class="top4" id="top4">${slots}</div>
+   <p class="mut" style="margin:12px 0 0">Drag a played game into a slot, or click one below. Drag filled slots to swap ranks.</p><div class="pool">${pool||'<span class="mut">Mark games as Played to pick favorites.</span>'}</div></div>
+  <div class="kpis"><div class="kpi l"><b>${played.length}</b><span>Total played</span></div><div class="kpi b"><b>${S.games.filter(g=>g.status==="Want to Play").length}</b><span>Backlog size</span></div><div class="kpi y"><b>~${hrs}H</b><span>Est. hours played</span></div><div class="kpi c"><b>${avg}${avg==="—"?"":"★"}</b><span>Average rating</span></div></div>
+  <div class="two"><div class="panel"><h2>Played by genre</h2><p class="mut">count · share · avg rating</p>${bars(gm,"var(--blue)")}</div><div class="panel"><h2>Played by sub-genre</h2><p class="mut">count · share · avg rating</p>${bars(group(played,"sub"),"var(--coral)")}</div></div>
+  <div class="panel"><h2 style="margin-bottom:12px">Taste dossier</h2><div class="dos">
+   <div class="y"><h4>Favorite era</h4><p>${fd?fd[0]:"—"}</p><small>${fd?fd[1]+" played games":""}</small></div>
+   <div class="l"><h4>Length sweet spot</h4><p>${fl?fl[0]:"—"}</p><small>${fl?fl[1]+" played games":""}</small></div>
+   <div class="b"><h4>Comfort genres</h4><p>${comfort.map(c=>esc(c[0])).join(" / ")||"—"}</p><small>most played</small></div>
+   <div class="c"><h4>Critically loved</h4><p>${loved.map(c=>esc(c[0])).join(" / ")||"Rate games"}</p><small>${loved.length?loved.map(c=>c[1].toFixed(1)+"★").join(" / "):"highest avg stars"}</small></div></div></div>
+  <div class="panel"><h2>Rating distribution</h2><div class="hist">${hist.map(h=>`<div>${h.n||""}<i style="height:${h.n/hm*100}%;${h.n?"":"border:0"}"></i></div>`).join("")}</div><div class="hl">${hist.map(h=>`<span>${h.v}</span>`).join("")}</div>${rated.length?"":'<p class="mut">No ratings yet. Rate cards on the board to fill this in.</p>'}</div>`}
+
+/* ---------- discover ---------- */
+function renderDiscover(){const gW={},sW={};
+  S.games.filter(g=>g.status==="Played").forEach(g=>{let w=g.rating?Math.max(g.rating-1,.5):1;if(S.top4.includes(g.id))w*=2;if(g.genre)gW[g.genre]=(gW[g.genre]||0)+w;if(g.sub)sW[g.sub]=(sW[g.sub]||0)+w});
+  const list=catalog().filter(c=>!S.games.some(g=>norm(g.title)===norm(c.title))).map(c=>({...c,s:(gW[c.meta[1]]||0)+(sW[c.meta[2]]||0)*1.5})).sort((a,b)=>b.s-a.s).slice(0,12);
+  const topG=Object.entries(gW).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]),topS=Object.entries(sW).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
+  $("#v-discover").innerHTML=`<div class="panel"><h2>Discover</h2><p>Picks weighted by your played genres, ratings and Top 4. Games already in any column are never shown. Source: built-in catalog${S.key?" (live RAWG is used in the Add Game search)":""}.</p>
+   <div class="pills"><span class="pill y">Top genres: ${esc(topG.join(", ")||"—")}</span><span class="pill l">Top sub-genres: ${esc(topS.join(", ")||"—")}</span></div></div>
+   <div class="recs" id="recs">${list.length?list.map(c=>`<article class="card"><div class="ct"><span>${esc(c.meta[1])}</span><span class="sp"></span><span class="badge">${c.meta[0]}</span></div>
+    <div class="cover" style="background-color:${hue(c.title)}"><b>${esc(initials(c.title))}</b><small>${esc(c.meta[2])}</small></div>
+    <div class="cb"><h3>${esc(c.title)}</h3><div class="pills"><span class="pill y">${esc(c.meta[1])}</span><span class="pill">${esc(c.meta[2])}</span></div>
+    <div class="row"><span class="stamp">~${c.meta[3]}H</span><span class="mut">${esc(c.meta[4])}</span></div><button class="b" data-act="addrec" data-t="${esc(c.title)}">+ Want to Play</button></div></article>`).join(""):'<div class="empty">You have everything in the catalog on your board.</div>'}</div>`;
+  if(S.key&&topG.length)liveDiscover(topG)}
+const liveMap={};
+async function liveDiscover(topG){const box=$("#recs");if(!box)return;
+  try{const slug={Action:"action",Adventure:"adventure",RPG:"role-playing-games-rpg",Shooter:"shooter",Puzzle:"puzzle",Platformer:"platformer",Strategy:"strategy"};const all=[];
+   for(const gn of topG.slice(0,2)){const q=gn==="Horror"?{tags:"horror"}:slug[gn]?{genres:slug[gn]}:null;if(!q)continue;const j=await rawg("games",{...q,ordering:"-metacritic",metacritic:"75,100",page_size:40,page:1+Math.floor(Math.random()*3)});all.push(...(j.results||[]))}
+   const seen=new Set(),out=[];all.forEach(x=>{if(seen.has(x.id)||S.games.some(g=>simp(g.title)===simp(x.name)))return;seen.add(x.id);out.push(x)});
+   out.sort((a,b)=>(b.metacritic||0)-(a.metacritic||0));const pick=out.slice(0,12);if(!pick.length)return;
+   box.innerHTML=pick.map(x=>{liveMap[x.id]=x;const[ge,su]=classify((x.genres||[]).map(t=>t.name),[],"","");return `<article class="card"><div class="ct"><span>LIVE · RAWG</span><span class="sp"></span><span class="badge">${x.released?x.released.slice(0,4):"?"}</span></div><div class="cover ${x.background_image?"hasimg":""}" style="background-color:${hue(x.name)}">${x.background_image?`<img src="${esc(x.background_image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('hasimg');this.remove()">`:""}<b>${esc(initials(x.name))}</b><small>${esc(ge)}</small></div><div class="cb"><h3>${esc(x.name)}</h3><div class="pills"><span class="pill y">${esc(ge)}</span>${x.metacritic?`<span class="pill">MC ${x.metacritic}</span>`:""}</div><div class="row"><span class="stamp">${x.playtime?"~"+x.playtime+"H":"~?H"}</span></div><button class="b" data-act="addlive" data-id="${x.id}">+ Want to Play</button></div></article>`}).join("")
+  }catch(e){}}
+
+/* ---------- import / export ---------- */
+function parseCSV(t){const rows=[];let r=[],f="",q=false;t=t.replace(/^﻿/,"");
+  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+   else if(c==='"')q=true;else if(c===","){r.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;r.push(f);f="";if(r.some(x=>x!==""))rows.push(r);r=[]}else f+=c}
+  r.push(f);if(r.some(x=>x!==""))rows.push(r);return rows}
+const csvCell=v=>{v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function mapStatus(s){s=norm(s);if(s.includes("want")||s.includes("backlog")||s.includes("plan"))return"Want to Play";if(s==="playing"||s.includes("current"))return"Playing";if(s.includes("play")||s.includes("done")||s.includes("beat")||s.includes("finish"))return"Played";return"Want to Play"}
+function importFile(f){const rd=new FileReader();rd.onload=()=>{const txt=String(rd.result);setTab("data");
+  try{
+    if(/\.json$/i.test(f.name)||txt.trim().startsWith("{")){const o=JSON.parse(txt);if(!o||!Array.isArray(o.games))throw new Error("JSON has no games array");snap();const k=S.key,d=S.dark;S=Object.assign({games:[],top4:[null,null,null,null],next:1,sort:"csv",key:k,dark:d},o);S.next=Math.max(S.next||1,...S.games.map(g=>+String(g.id).replace(/\D/g,"")+1||1));save();applyTheme();renderAll();log(`JSON restored: ${S.games.length} games`);toast("Backup restored",true);return}
+    const rows=parseCSV(txt);if(rows.length<2)throw new Error("CSV is empty");const h=rows[0].map(x=>norm(x));const ci=n=>h.indexOf(n);
+    const it=ci("title"),is=ci("status");if(it<0)throw new Error("CSV needs a Title column");
+    snap();let added=0,skipped=0;const ids=[];let mx=Math.max(-1,...S.games.map(g=>g.csvOrder));
+    rows.slice(1).forEach(r=>{const title=(r[it]||"").trim();if(!title)return;if(S.games.some(g=>norm(g.title)===norm(title))){skipped++;return}
+      const g=mk(title,is>=0?mapStatus(r[is]):"Want to Play",++mx);
+      const get=n=>{const i=ci(n);return i>=0?(r[i]||"").trim():""};
+      if(get("originalcsvorder"))g.csvOrder=+get("originalcsvorder")||g.csvOrder;if(get("manualorder"))g.manualOrder=+get("manualorder")||g.manualOrder;
+      if(get("rating"))g.rating=+get("rating")||0;if(get("liked"))g.liked=/^(1|true|yes)$/i.test(get("liked"));
+      ["genre","sub-genre:sub","year","hours","developer:dev","notes","description:desc","platforms","score","dateplayed:date","cover:img"].forEach(p=>{const[k,f2]=p.split(":");const v=get(k);if(v){const t2=f2||k;g[t2]=(t2==="year"||t2==="hours")?+v:v;g.enriched=true}});
+      S.games.push(g);ids.push(g.id);added++});
+    save();renderAll();log(`CSV: ${added} added, ${skipped} duplicates skipped`);toast(`Imported ${added} games`,true);enrichQueue(ids.filter(id=>!byId(id).enriched))
+  }catch(err){log("IMPORT ERROR: "+err.message);toast("Import failed: "+err.message)}};rd.readAsText(f)}
+$("#file").addEventListener("change",e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=""});
+async function exportFile(name,text,mime){const box=$("#exptext");box.value=text;box.classList.remove("hide");
+  try{const d=await claude.use("downloads");if(d){await d.save({filename:name,data:text});return}}catch(e){}
+  toast("Copy the text from the box below")}
+function exportCSV(){const head="Title,Status,OriginalCsvOrder,ManualOrder,Rating,Liked,Genre,Sub-Genre,Year,Hours,Developer,Platforms,Score,DatePlayed,Description,Notes,Cover";
+  const rows=[...S.games].sort(SORT.csv).map(g=>[g.title,g.status,g.csvOrder,g.manualOrder,g.rating,g.liked,g.genre,g.sub,g.year,g.hours,g.dev,g.platforms,g.score,g.date,g.desc,g.notes,g.img].map(csvCell).join(","));
+  exportFile("backlog-brutal.csv",head+"\n"+rows.join("\n")+"\n","text/csv")}
+function log(m){const l=$("#log");l.textContent=(l.textContent==="[idle]"?"":l.textContent)+`[${new Date().toLocaleTimeString()}] ${m}\n`;l.scrollTop=l.scrollHeight}
+function updMode(){$("#mode").textContent=S.key?"MODE: RAWG + WIKIPEDIA + LOCAL":"MODE: WIKIPEDIA (no key) + LOCAL"}
+const ALIAS={"gta 5":"Grand Theft Auto V","arkham origin":"Batman: Arkham Origins","arkham asylum":"Batman: Arkham Asylum","arkham city":"Batman: Arkham City","half life 1":"Half-Life","half life 2":"Half-Life 2","mass effect 1 - 3":"Mass Effect Legendary Edition","resident evil 4 original":"Resident Evil 4","uncharted 2":"Uncharted 2: Among Thieves","metal gear: rising revengeance":"Metal Gear Rising: Revengeance","time shift":"TimeShift","call of duty: modern warfare 2":"Call of Duty: Modern Warfare 2 (2009)","the walking dead: the telltale definitive series":"The Walking Dead: The Telltale Definitive Series"};
+const qname=t=>ALIAS[norm(t)]||t;
+const simp=s=>norm(s).replace(/[^a-z0-9 ]/g," ").replace(/\b(the|a|of)\b/g," ").replace(/\s+/g," ").trim();
+function best(results,title){const t=simp(qname(title));let b=null,bs=-1e9;results.forEach((x,i)=>{const n=simp(x.name);let sc=n===t?100:(n.includes(t)||t.includes(n))?60-Math.abs(n.length-t.length):10;sc+=Math.min(15,(x.added||0)/5000)-i*.5;if(sc>bs){bs=sc;b=x}});return b}
+async function rawg(path,params){const u=new URL("https://api.rawg.io/api/"+path);u.searchParams.set("key",S.key);Object.entries(params||{}).forEach(([k,v])=>u.searchParams.set(k,v));
+  for(let a=0;a<3;a++){const r=await fetch(u.toString());if(r.status===429){await new Promise(z=>setTimeout(z,1500*(a+1)));continue}
+    if(r.status===401||r.status===403){const e=new Error("RAWG rejected the key");e.auth=true;throw e}if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}throw new Error("rate limited")}
+const GMAP={"Role Playing Games":"RPG","Massively Multiplayer":"RPG","Shooter":"Shooter","Action":"Action","Adventure":"Adventure","Puzzle":"Puzzle","Platformer":"Platformer","Strategy":"Strategy","Racing":"Racing","Sports":"Sports","Simulation":"Simulation","Fighting":"Fighting","Indie":"Indie","Casual":"Casual","Arcade":"Arcade"};
+const GPRI=["Horror","RPG","Shooter","Puzzle","Platformer","Strategy","Racing","Sports","Fighting","Simulation","Adventure","Action","Indie","Casual","Arcade"];
+const SUBT=[["First-Person Shooter|FPS","FPS"],["Souls-like","Soulslike"],["Survival Horror","Survival Horror"],["Psychological Horror","Psychological"],["Open World","Open World"],["Stealth","Stealth"],["Walking Simulator","Walking Sim"],["Metroidvania","Metroidvania"],["Hack and Slash","Hack and Slash"],["Third Person Shooter","Third-Person Shooter"],["Story Rich|Narrative|Choices Matter","Narrative"],["Puzzle-Platformer","Puzzle Platformer"],["Survival","Survival"],["Immersive Sim","Immersive Sim"],["Co-op","Co-op"],["Sci-fi","Sci-Fi"],["Detective|Noir","Noir"],["Cinematic","Cinematic"]];
+function classify(names,tags,fallbackG,fallbackS){const mapped=names.map(n=>GMAP[n]||n);if(tags.some(t=>/^horror$/i.test(t)))mapped.push("Horror");
+  const genre=GPRI.find(p=>mapped.includes(p))||mapped[0]||fallbackG||"";let sub="";
+  for(const[pat,label]of SUBT){if(tags.some(t=>new RegExp("^("+pat+")$","i").test(t))){sub=label;break}}
+  return[genre,sub||fallbackS||mapped.find(m=>m!==genre)||""]}
+function applyRawg(g,x,d){const names=(x.genres||d.genres||[]).map(t=>t.name),tags=(d.tags||x.tags||[]).filter(t=>!t.language||t.language==="eng").map(t=>t.name);
+  const[ge,su]=classify(names,tags,g.genre,g.sub);g.genre=ge;g.sub=su;
+  if(x.released)g.year=+x.released.slice(0,4);const h=d.playtime||x.playtime;if(h)g.hours=h;
+  g.dev=((d.developers||[])[0]||{}).name||g.dev;g.platforms=(x.platforms||[]).map(p=>p.platform.name).join(", ")||g.platforms;g.score=x.metacritic||g.score;
+  if(d.description_raw)g.desc=d.description_raw.trim().slice(0,800);g.img=x.background_image||g.img;g.rawgName=x.name;g.enriched=true;g.imgTried=true}
+async function wiki(g){if(g.img||g.imgV===2)return"SKIP";
+  const nm=qname(g.title),want=simp(nm);let cands=[];
+  for(const q of [nm+" video game",nm]){
+    const u="https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent(q)+"&gsrlimit=8&prop=pageimages|extracts&piprop=thumbnail&pilicense=any&pithumbsize=480&exintro=1&explaintext=1&exsentences=3&exlimit=max&format=json&origin=*";
+    let j;try{const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);j=await r.json()}catch(e){e.net=true;throw e}
+    const pages=j.query?Object.values(j.query.pages):[];
+    pages.forEach(p=>{if(!p.thumbnail)return;const t=simp(p.title.replace(/\(.*?\)/g,""));let sc=t===want?100:(t.includes(want)||want.includes(t))?50-Math.abs(t.length-want.length):0;if(/video game/i.test(p.title))sc+=15;sc-=(p.index||0)*.5;cands.push({p,sc})});
+    if(cands.some(c=>c.sc>=60))break}
+  g.imgV=2;cands=cands.filter(c=>c.sc>=20).sort((a,b)=>b.sc-a.sc);const p=cands[0]&&cands[0].p;if(!p)return"NONE";
+  g.img=p.thumbnail.source;if(p.extract&&(!g.desc||/^[^.]*\bfrom\b[^.]*released/.test(g.desc)))g.desc=p.extract.trim()+" (via Wikipedia)";return"OK"}
+async function enrichOne(g){const m=META[norm(g.title)];
+  if(S.key){try{const j=await rawg("games",{search:qname(g.title),search_precise:"true",page_size:8});const x=best(j.results||[],g.title);if(!x)throw new Error("no match on RAWG");
+    const d=await rawg("games/"+x.id);applyRawg(g,x,d);return"RAWG → "+x.name}
+    catch(e){if(e.auth)throw e;if(e instanceof TypeError){e.net=true;throw e}log(`  RAWG: ${e.message} for "${g.title}" → fallback`)}}
+  let wres="";try{wres=await wiki(g)}catch(e){if(e.net)throw e;wres="ERR"}
+  if(m){g.year=g.year||m[0];g.genre=g.genre||m[1];g.sub=g.sub||m[2];g.hours=g.hours??m[3];g.dev=g.dev||m[4];if(!g.desc)g.desc=`${m[2]} ${m[1].toLowerCase()} game from ${m[4]}, released ${m[0]}.`;g.enriched=true;return wres==="OK"?"LOCAL+WIKI":"LOCAL"}
+  const c=EXTRA.find(x=>norm(x[0])===norm(g.title));if(c){g.year=c[1];g.genre=c[2];g.sub=c[3];g.hours=c[4];g.dev=c[5];g.enriched=true;return wres==="OK"?"LOCAL+WIKI":"LOCAL"}
+  return wres==="OK"?"WIKI":"MISS"}
+let busy=false,netfail=0;
+let pend=[];
+async function enrichQueue(ids){if(busy){pend.push(...ids);return}if(!ids.length){log("nothing to enrich");return}busy=true;updMode();log(`ENRICH START: ${ids.length} titles · ${S.key?"live RAWG":"mock/local"}`);let n=0;
+  for(const id of ids){const g=byId(id);if(!g)continue;n++;$("#prog").textContent=`ENRICHING ${n}/${ids.length}`;let res;try{res=await enrichOne(g);netfail=0}catch(e){if(e.auth){log("STOP: "+e.message+". Check the key in API key settings.");toast("RAWG rejected the key");break}netfail++;res="NETWORK ERROR";if(netfail>=3){log("STOP: cannot reach outside sites. Offline, or the page is running inside claude.ai (blocked). Open the downloaded .html file locally.");break}}log(`(${n}/${ids.length}) ${g.title.toUpperCase()} → ${res}${res==="MISS"?" (no data; edit manually)":""}`);if(n%5===0){save();renderBoard()}await new Promise(r=>setTimeout(r,S.key?250:15))}
+  save();renderAll();busy=false;$("#prog").textContent="";log("ENRICH DONE");if(pend.length){const p=pend;pend=[];enrichQueue(p)}}
+
+/* ---------- tabs ---------- */
+function setTab(t){tab=t;["board","profile","discover","data"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==t));
+  $$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
+  if(t==="profile")renderProfile();if(t==="discover")renderDiscover();if(t==="data")updMode();
+  try{history.replaceState(null,"","#"+t)}catch(e){}}
+function renderAll(){renderBoard();if(tab==="profile")renderProfile();if(tab==="discover")renderDiscover()}
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(["board","profile","discover","data"].includes(h)&&h!==tab)setTab(h)});
+async function netCheck(){let ok=false;try{const r=await fetch("https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&format=json&origin=*");ok=r.ok}catch(e){}
+  $("#netban").innerHTML=ok?"":`<div class="warn" style="margin:0 0 16px">⚠ PICTURES BLOCKED: this page cannot reach the internet from where you opened it (claude.ai previews block it). Save <b>backlog-brutal.html</b> to your computer and open it in Chrome / Edge / Firefox by double-clicking. Then covers load by themselves.</div>`;return ok}
+applyTheme();renderBoard();const h0=location.hash.slice(1);setTab(["board","profile","discover","data"].includes(h0)?h0:"board");updMode();
+netCheck().then(ok=>{if(!ok)return;const t=S.games.filter(g=>!g.img&&g.imgV!==2).map(g=>g.id);if(t.length)enrichQueue(t)});
+</script>
