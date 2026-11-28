@@ -1,2 +1,0 @@
-# GameLogger
-Game logger
